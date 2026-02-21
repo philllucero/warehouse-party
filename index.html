@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THE VAULT | DTLA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #050505;
+            --text-main: #F4F4F6;
+            --tile-bg: #FFFFFF;
+            --tile-text: #0a0a0a;
+            --accent-glow: rgba(255, 255, 255, 0.2);
+            --border-radius-sq: 8px;
+            --transition-smooth: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Idiqlat', 'Inter', sans-serif;
+            overflow-x: hidden;
+            text-align: center; /* Center alignment by default */
+        }
+
+        /* WebGL Background Container */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        h1, h2, h3, .lux-font {
+            font-family: 'Idiqlat', 'Cinzel', serif;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        /* Hero / Countdown Section */
+        header {
+            padding: 12vh 20px 8vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 60vh;
+            position: relative;
+        }
+
+        .title {
+            font-size: clamp(3rem, 10vw, 6rem);
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255,255,255,0.3);
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            opacity: 0.8;
+            font-weight: 300;
+            max-width: 500px;
+            margin: 0 auto 40px;
+        }
+
+        /* Fluid Timer */
+        .timer-container {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .time-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .time-val {
+            font-size: clamp(2rem, 6vw, 4rem);
+            font-weight: 300;
+            font-family: 'Inter', sans-serif;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 15px 20px;
+            border-radius: var(--border-radius-sq);
+            min-width: 80px;
+            box-shadow: 0 0 15px rgba(255,255,255,0.05);
+            animation: pulse-glow 2s infinite alternate;
+        }
+
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 10px rgba(255,255,255,0.02); }
+            100% { box-shadow: 0 0 25px rgba(255,255,255,0.15); }
+        }
+
+        .time-label {
+            font-size: 0.7rem;
+            letter-spacing: 2px;
+            margin-top: 8px;
+            opacity: 0.6;
+            text-transform: uppercase;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-block;
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--text-main);
+            padding: 12px 30px;
+            border-radius: var(--border-radius-sq);
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: 'Idiqlat', 'Inter', sans-serif;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            background: var(--text-main);
+            color: var(--bg-color);
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        .btn-dark {
+            background: var(--tile-text);
+            color: var(--tile-bg);
+            border-color: var(--tile-text);
+        }
+        
+        .btn-dark:hover {
+            background: transparent;
+            color: var(--tile-text);
+            border-color: var(--tile-text);
+            box-shadow: none;
+        }
+
+        /* Smaller White Event Tiles */
+        .section-title {
+            font-size: 2rem;
+            margin-bottom: 40px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 60px 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .tile {
+            background: var(--tile-bg);
+            color: var(--tile-text);
+            border-radius: var(--border-radius-sq);
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            transition: var(--transition-smooth);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .tile:hover {
+            transform: translateY(-5px);
+        }
+
+        .tile-date {
+            font-size: 0.75rem;
+            letter-spacing: 2px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 10px;
+        }
+
+        .tile-headliner {
+            font-size: 2rem;
+            margin-bottom: 5px;
+            line-height: 1.1;
+        }
+
+        .tile-rsvp {
+            font-size: 0.85rem;
+            color: #777;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* Expanded Details inside Tile */
+        .event-details {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease;
+            width: 100%;
+            border-top: 1px solid #eaeaea;
+            margin-top: 15px;
+        }
+
+        .event-details.open {
+            max-height: 200px; /* Arbitrary height to allow expansion */
+            padding-top: 15px;
+        }
+
+        .secret-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+
+        .blur-text {
+            filter: blur(5px);
+            user-select: none;
+            background: #eee;
+            padding: 2px 8px;
+            border-radius: 4px;
+            transition: filter 0.3s;
+        }
+
+        /* Form Section */
+        .vip-section {
+            background: rgba(10, 10, 10, 0.8);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(255,255,255,0.05);
+            padding: 80px 20px;
+        }
+
+        .vip-container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            text-align: left; /* Keep inputs left aligned for usability */
+            margin-top: 30px;
+        }
+
+        input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid rgba(255,255,255,0.3);
+            color: var(--text-main);
+            padding: 12px 0;
+            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+            transition: var(--transition-smooth);
+        }
+
+        input:focus {
+            outline: none;
+            border-bottom: 1px solid var(--text-main);
+            box-shadow: 0 10px 10px -10px var(--accent-glow);
+        }
+
+        /* Success State */
+        #success-state {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            animation: fadeIn 0.8s ease forwards;
+            padding: 40px 0;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .success-icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        .perk-list {
+            text-align: left;
+            margin: 20px 0;
+            background: rgba(255,255,255,0.05);
+            padding: 20px;
+            border-radius: var(--border-radius-sq);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .perk-list li {
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            color: #ccc;
+            list-style-type: none;
+        }
+        
+        .perk-list li::before {
+            content: "✦ ";
+            color: var(--text-main);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <header>
+        <h1 class="title">THE VAULT</h1>
+        <p class="subtitle">Secure your placement. Venue coordinates are strictly classified.</p>
+        
+        <div class="timer-container" id="countdown">
+            <div class="time-box">
+                <span class="time-val" id="hours">00</span>
+                <span class="time-label">Hours</span>
+            </div>
+            <div class="time-box">
+                <span class="time-val" id="minutes">00</span>
+                <span class="time-label">Minutes</span>
+            </div>
+            <div class="time-box">
+                <span class="time-val" id="seconds">00</span>
+                <span class="time-label">Seconds</span>
+            </div>
+        </div>
+        
+        <a href="#guestlist" class="btn">Request Access</a>
+    </header>
+
+    <main>
+        <section class="container" id="events">
+            <h2 class="section-title lux-font">Upcoming Protocols</h2>
+            <div class="grid">
+                
+                <div class="tile">
+                    <div class="tile-date">TONIGHT</div>
+                    <h3 class="tile-headliner lux-font">GAUNTLET</h3>
+                    <div class="tile-rsvp">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                        1,402 Exploring
+                    </div>
+                    <button class="btn btn-dark toggle-event">See Event</button>
+                    
+                    <div class="event-details">
+                        <div class="secret-row">
+                            <span>Support:</span>
+                            <strong>LANCE • VISOR</strong>
+                        </div>
+                        <div class="secret-row">
+                            <span>B2B Guest:</span>
+                            <span class="blur-text">RESTRICTED</span>
+                        </div>
+                        <div class="secret-row">
+                            <span>Coordinates:</span>
+                            <span class="blur-text">SECTOR 7G</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tile">
+                    <div class="tile-date">TOMORROW</div>
+                    <h3 class="tile-headliner lux-font">REDLANDS</h3>
+                    <div class="tile-rsvp">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                        895 Exploring
+                    </div>
+                    <button class="btn btn-dark toggle-event">See Event</button>
+                    
+                    <div class="event-details">
+                        <div class="secret-row">
+                            <span>Support:</span>
+                            <strong>SHADOW</strong>
+                        </div>
+                        <div class="secret-row">
+                            <span>Live Art:</span>
+                            <span class="blur-text">R-MOUNTAIN</span>
+                        </div>
+                        <div class="secret-row">
+                            <span>Coordinates:</span>
+                            <span class="blur-text">DTLA WAREHOUSE</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <section class="vip-section" id="guestlist">
+            <div class="vip-container" id="form-container">
+                <h2 class="section-title lux-font" style="margin-bottom: 10px;">ENTER THE VAULT</h2>
+                <p style="color: #aaa; font-size: 0.95rem;">Submit your details for guest list consideration.</p>
+
+                <form id="rsvp-form">
+                    <input type="text" id="fname" placeholder="First Name" required>
+                    <input type="text" id="lname" placeholder="Last Name" required>
+                    <input type="tel" id="phone" placeholder="Phone Number" required>
+                    <input type="text" id="social" placeholder="IG or TikTok Handle" required>
+                    <button type="submit" class="btn" style="margin-top: 10px;">Submit Request</button>
+                </form>
+            </div>
+
+            <div class="vip-container" id="success-state">
+                <div class="success-icon">✔️</div>
+                <h2 class="lux-font" style="margin-bottom: 15px;">REQUEST SECURED</h2>
+                <p style="color: #ccc; line-height: 1.6;">
+                    Your profile is being reviewed. If selected for the inner circle, you will receive an encrypted text message containing the exact warehouse coordinates <strong>within 3 hours</strong> of the event start time.
+                </p>
+                
+                <ul class="perk-list">
+                    <li><strong>Free Entry:</strong> Bypass the $30 door fee.</li>
+                    <li><strong>Line Skip:</strong> Dedicated queue for Vault members.</li>
+                    <li><strong>Host Privileges:</strong> Reply to your acceptance text to request spots for your crew.</li>
+                </ul>
+
+                <p style="font-size: 0.8rem; color: #777; margin-top: 10px;">Ensure your mobile device is off DND.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer style="padding: 40px; opacity: 0.5; font-size: 0.8rem;">
+        <p>STRICTLY 21+. CAPACITY IS LIMITED.</p>
+    </footer>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            
+            // --- 1. COUNTDOWN LOGIC ---
+            // Sets target to tonight at 10:00 PM (22:00:00)
+            const now = new Date();
+            let targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 22, 0, 0).getTime();
+            
+            // If it's already past 10 PM today, set it to tomorrow 10 PM
+            if (now.getTime() > targetDate) {
+                targetDate += 86400000; // Add 24 hours
+            }
+
+            const updateTimer = () => {
+                const currentTime = new Date().getTime();
+                const distance = targetDate - currentTime;
+
+                if (distance < 0) return; // Event started
+
+                const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+                document.getElementById("hours").innerText = hours.toString().padStart(2, '0');
+                document.getElementById("minutes").innerText = minutes.toString().padStart(2, '0');
+                document.getElementById("seconds").innerText = seconds.toString().padStart(2, '0');
+            };
+
+            setInterval(updateTimer, 1000);
+            updateTimer();
+
+            // --- 2. TILE ACCORDION LOGIC ---
+            const toggleBtns = document.querySelectorAll('.toggle-event');
+            toggleBtns.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const details = e.target.nextElementSibling;
+                    if (details.classList.contains('open')) {
+                        details.classList.remove('open');
+                        e.target.innerText = "See Event";
+                    } else {
+                        // Close others optionally
+                        document.querySelectorAll('.event-details').forEach(d => d.classList.remove('open'));
+                        document.querySelectorAll('.toggle-event').forEach(b => b.innerText = "See Event");
+                        
+                        details.classList.add('open');
+                        e.target.innerText = "Close Details";
+                    }
+                });
+            });
+
+            // --- 3. FORM SUBMISSION JOURNEY ---
+            const form = document.getElementById('rsvp-form');
+            const formContainer = document.getElementById('form-container');
+            const successState = document.getElementById('success-state');
+
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                // Hide form, show success journey
+                formContainer.style.display = 'none';
+                successState.style.display = 'flex';
+            });
+
+            // --- 4. THREE.JS VAULT ANIMATION ---
+            const initThreeJS = () => {
+                const container = document.getElementById('canvas-container');
+                const scene = new THREE.Scene();
+                const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+                const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+                
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                container.appendChild(renderer.domElement);
+
+                // Create a cyber-renaissance vault geometry (nested toruses)
+                const group = new THREE.Group();
+                scene.add(group);
+
+                const material = new THREE.MeshBasicMaterial({ 
+                    color: 0x888888, 
+                    wireframe: true,
+                    transparent: true,
+                    opacity: 0.15
+                });
+
+                // Outer Ring
+                const ring1 = new THREE.Mesh(new THREE.TorusGeometry(5, 0.5, 16, 50), material);
+                group.add(ring1);
+
+                // Inner Ring
+                const ring2 = new THREE.Mesh(new THREE.TorusGeometry(3, 0.8, 16, 40), material);
+                ring2.rotation.x = Math.PI / 2;
+                group.add(ring2);
+
+                // Core (Icosahedron for that modern metallic look)
+                const coreMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.1 });
+                const core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5, 0), coreMaterial);
+                group.add(core);
+
+                camera.position.z = 10;
+
+                const animate = function () {
+                    requestAnimationFrame(animate);
+                    
+                    // Slow, elegant vault rotation
+                    ring1.rotation.z += 0.002;
+                    ring2.rotation.y += 0.003;
+                    ring2.rotation.x += 0.001;
+                    core.rotation.y -= 0.005;
+                    core.rotation.x -= 0.002;
+
+                    // Slight subtle floating
+                    group.position.y = Math.sin(Date.now() * 0.001) * 0.3;
+
+                    renderer.render(scene, camera);
+                };
+
+                animate();
+
+                // Handle Resize
+                window.addEventListener('resize', () => {
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+            };
+
+            // Init WebGL if supported
+            if (window.THREE) {
+                initThreeJS();
+            }
+        });
+    </script>
+</body>
+</html>
